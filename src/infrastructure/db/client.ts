@@ -3,7 +3,7 @@ import Database from "better-sqlite3";
 import {
   resolveDataPaths,
   type DataPaths,
-} from "@/infrastructure/storage/data-paths";
+} from "../storage/data-paths";
 import { migrateDatabase } from "./migrate";
 
 export interface LocalDatabase {

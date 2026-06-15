@@ -12,15 +12,24 @@ export interface DataPaths {
 export function resolveDataPaths(
   override = process.env.TRADING_CARD_DATA_DIR,
 ): DataPaths {
-  const root =
-    override && override.trim().length > 0
-      ? override
-      : path.join(
-          homedir(),
-          "Library",
-          "Application Support",
-          "TradingCard",
-        );
+  let root: string;
+
+  if (override === undefined) {
+    root = path.resolve(
+      homedir(),
+      "Library",
+      "Application Support",
+      "TradingCard",
+    );
+  } else {
+    const trimmedOverride = override.trim();
+
+    if (trimmedOverride.length === 0) {
+      throw new Error("TRADING_CARD_DATA_DIR must not be empty.");
+    }
+
+    root = path.resolve(trimmedOverride);
+  }
 
   return {
     root,

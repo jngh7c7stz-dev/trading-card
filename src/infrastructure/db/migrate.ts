@@ -3,9 +3,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type Database from "better-sqlite3";
 
-interface MigrationDefinition {
+export interface MigrationDefinition {
   version: string;
-  filename: string;
+  loadSql: () => string;
 }
 
 export interface MigrationResult {
@@ -13,39 +13,97 @@ export interface MigrationResult {
   current: string[];
 }
 
-const migrations: readonly MigrationDefinition[] = [
-  {
-    version: "001_initial",
-    filename: "001_initial.sql",
-  },
-];
+const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
 
 function resolveMigrationPath(filename: string): string {
-  const candidates = [
-    fileURLToPath(new URL(`./migrations/${filename}`, import.meta.url)),
-    path.join(
-      process.cwd(),
-      "src",
-      "infrastructure",
-      "db",
-      "migrations",
-      filename,
-    ),
-    path.join(process.cwd(), "migrations", filename),
-  ];
+  const candidates = [path.join(moduleDirectory, "migrations", filename)];
+  let ancestor = moduleDirectory;
+
+  while (true) {
+    candidates.push(
+      path.join(
+        ancestor,
+        "src",
+        "infrastructure",
+        "db",
+        "migrations",
+        filename,
+      ),
+    );
+
+    const parent = path.dirname(ancestor);
+    if (parent === ancestor) {
+      break;
+    }
+    ancestor = parent;
+  }
+
   const migrationPath = candidates.find((candidate) => existsSync(candidate));
 
   if (!migrationPath) {
     throw new Error(
-      `Unable to locate migration ${filename}. Checked: ${candidates.join(", ")}`,
+      `Unable to locate migration ${filename} relative to ${moduleDirectory}.`,
     );
   }
 
   return migrationPath;
 }
 
-function loadMigrationSql(migration: MigrationDefinition): string {
-  return readFileSync(resolveMigrationPath(migration.filename), "utf8");
+function loadMigrationSql(filename: string): string {
+  return readFileSync(resolveMigrationPath(filename), "utf8");
+}
+
+const migrationManifest: readonly MigrationDefinition[] = [
+  {
+    version: "001_initial",
+    loadSql: () => loadMigrationSql("001_initial.sql"),
+  },
+];
+
+function validateManifest(
+  manifest: readonly MigrationDefinition[],
+): void {
+  const versions = new Set<string>();
+  let previousVersion: string | undefined;
+
+  for (const migration of manifest) {
+    const trimmedVersion = migration.version.trim();
+
+    if (trimmedVersion.length === 0) {
+      throw new Error("Migration versions must not be empty.");
+    }
+    if (trimmedVersion !== migration.version) {
+      throw new Error(
+        `Migration version must not contain surrounding whitespace: ${migration.version}.`,
+      );
+    }
+    if (versions.has(migration.version)) {
+      throw new Error(`Duplicate migration version: ${migration.version}.`);
+    }
+    if (
+      previousVersion !== undefined &&
+      migration.version <= previousVersion
+    ) {
+      throw new Error(
+        `Migration manifest is not ordered: ${migration.version} follows ${previousVersion}.`,
+      );
+    }
+
+    versions.add(migration.version);
+    previousVersion = migration.version;
+  }
+}
+
+function migrationTableExists(database: Database.Database): boolean {
+  return (
+    database
+      .prepare<[], { present: number }>(
+        `SELECT 1 AS present
+         FROM sqlite_master
+         WHERE type = 'table' AND name = 'schema_migrations'`,
+      )
+      .get() !== undefined
+  );
 }
 
 function ensureMigrationTable(database: Database.Database): void {
@@ -58,35 +116,65 @@ function ensureMigrationTable(database: Database.Database): void {
 }
 
 function getAppliedVersions(database: Database.Database): string[] {
+  if (!migrationTableExists(database)) {
+    return [];
+  }
+
   return database
     .prepare<[], { version: string }>(
-      "SELECT version FROM schema_migrations ORDER BY version",
+      "SELECT version FROM schema_migrations ORDER BY rowid",
     )
     .all()
     .map(({ version }) => version);
 }
 
-export function migrateDatabase(database: Database.Database): MigrationResult {
+function validateAppliedHistory(
+  appliedVersions: readonly string[],
+  manifest: readonly MigrationDefinition[],
+): void {
+  for (const [index, appliedVersion] of appliedVersions.entries()) {
+    const expectedVersion = manifest[index]?.version;
+
+    if (appliedVersion !== expectedVersion) {
+      throw new Error(
+        `Incompatible migration history at position ${index + 1}: ` +
+          `expected ${expectedVersion ?? "no further migration"}, ` +
+          `found ${appliedVersion}.`,
+      );
+    }
+  }
+}
+
+export function migrateDatabase(
+  database: Database.Database,
+  manifest: readonly MigrationDefinition[] = migrationManifest,
+): MigrationResult {
+  validateManifest(manifest);
+
+  const initialHistory = getAppliedVersions(database);
+  validateAppliedHistory(initialHistory, manifest);
   ensureMigrationTable(database);
 
   const applied: string[] = [];
-  const previouslyApplied = new Set(getAppliedVersions(database));
 
-  for (const migration of migrations) {
-    if (previouslyApplied.has(migration.version)) {
-      continue;
-    }
-
-    const sql = loadMigrationSql(migration);
+  for (
+    let migrationIndex = initialHistory.length;
+    migrationIndex < manifest.length;
+    migrationIndex += 1
+  ) {
+    const migration = manifest[migrationIndex];
+    const sql = migration.loadSql();
     const applyMigration = database.transaction(() => {
-      const existing = database
-        .prepare<[string], { version: string }>(
-          "SELECT version FROM schema_migrations WHERE version = ?",
-        )
-        .get(migration.version);
+      const currentHistory = getAppliedVersions(database);
+      validateAppliedHistory(currentHistory, manifest);
 
-      if (existing) {
+      if (currentHistory.length > migrationIndex) {
         return false;
+      }
+      if (currentHistory.length !== migrationIndex) {
+        throw new Error(
+          `Migration history changed while applying ${migration.version}.`,
+        );
       }
 
       database.exec(sql);
@@ -104,8 +192,11 @@ export function migrateDatabase(database: Database.Database): MigrationResult {
     }
   }
 
+  const current = getAppliedVersions(database);
+  validateAppliedHistory(current, manifest);
+
   return {
     applied,
-    current: getAppliedVersions(database),
+    current,
   };
 }

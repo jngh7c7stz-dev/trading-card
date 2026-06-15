@@ -29,7 +29,9 @@ CREATE TABLE securities (
 
 CREATE TABLE trading_cards (
   id TEXT PRIMARY KEY CHECK (length(trim(id)) > 0),
-  security_id TEXT NOT NULL REFERENCES securities(id) ON DELETE RESTRICT,
+  security_id TEXT NOT NULL
+    REFERENCES securities(id) ON DELETE RESTRICT
+    CHECK (length(trim(security_id)) > 0),
   trade_type TEXT NOT NULL CHECK (
     trade_type IN ('FUNDAMENTAL', 'TREND', 'EVENT')
   ),
@@ -42,12 +44,20 @@ CREATE TABLE trading_cards (
   created_at TEXT NOT NULL CHECK (length(trim(created_at)) > 0),
   updated_at TEXT NOT NULL CHECK (length(trim(updated_at)) > 0),
   CHECK (closed_trade_date IS NULL OR length(trim(closed_trade_date)) > 0),
-  CHECK (previous_card_id IS NULL OR previous_card_id <> id)
+  CHECK (
+    previous_card_id IS NULL
+    OR (
+      length(trim(previous_card_id)) > 0
+      AND previous_card_id <> id
+    )
+  )
 );
 
 CREATE TABLE logic_versions (
   id TEXT PRIMARY KEY CHECK (length(trim(id)) > 0),
-  card_id TEXT NOT NULL REFERENCES trading_cards(id) ON DELETE RESTRICT,
+  card_id TEXT NOT NULL
+    REFERENCES trading_cards(id) ON DELETE RESTRICT
+    CHECK (length(trim(card_id)) > 0),
   version INTEGER NOT NULL CHECK (version > 0),
   core_thesis TEXT NOT NULL CHECK (length(trim(core_thesis)) > 0),
   priced_in TEXT NOT NULL CHECK (length(trim(priced_in)) > 0),
@@ -63,8 +73,12 @@ CREATE TABLE logic_versions (
 
 CREATE TABLE conditions (
   id TEXT PRIMARY KEY CHECK (length(trim(id)) > 0),
-  card_id TEXT NOT NULL REFERENCES trading_cards(id) ON DELETE RESTRICT,
-  logic_version_id TEXT NOT NULL,
+  card_id TEXT NOT NULL
+    REFERENCES trading_cards(id) ON DELETE RESTRICT
+    CHECK (length(trim(card_id)) > 0),
+  logic_version_id TEXT NOT NULL CHECK (
+    length(trim(logic_version_id)) > 0
+  ),
   category TEXT NOT NULL CHECK (
     category IN ('INVALIDATION', 'REDUCE', 'EXIT', 'REENTRY')
   ),
@@ -88,8 +102,12 @@ CREATE TABLE conditions (
 
 CREATE TABLE trades (
   id TEXT PRIMARY KEY CHECK (length(trim(id)) > 0),
-  card_id TEXT NOT NULL REFERENCES trading_cards(id) ON DELETE RESTRICT,
-  account_id TEXT NOT NULL REFERENCES broker_accounts(id) ON DELETE RESTRICT,
+  card_id TEXT NOT NULL
+    REFERENCES trading_cards(id) ON DELETE RESTRICT
+    CHECK (length(trim(card_id)) > 0),
+  account_id TEXT NOT NULL
+    REFERENCES broker_accounts(id) ON DELETE RESTRICT
+    CHECK (length(trim(account_id)) > 0),
   side TEXT NOT NULL CHECK (side IN ('BUY', 'SELL')),
   quantity TEXT NOT NULL CHECK (
     trim(quantity) <> ''
@@ -131,7 +149,9 @@ CREATE TABLE trades (
 
 CREATE TABLE account_snapshots (
   id TEXT PRIMARY KEY CHECK (length(trim(id)) > 0),
-  account_id TEXT NOT NULL REFERENCES broker_accounts(id) ON DELETE RESTRICT,
+  account_id TEXT NOT NULL
+    REFERENCES broker_accounts(id) ON DELETE RESTRICT
+    CHECK (length(trim(account_id)) > 0),
   snapshot_date TEXT NOT NULL CHECK (length(trim(snapshot_date)) > 0),
   net_liquidation TEXT NOT NULL CHECK (length(trim(net_liquidation)) > 0),
   cash TEXT NOT NULL CHECK (length(trim(cash)) > 0),
@@ -152,12 +172,15 @@ CREATE TABLE account_snapshots (
 
 CREATE TABLE card_events (
   id TEXT PRIMARY KEY CHECK (length(trim(id)) > 0),
-  card_id TEXT NOT NULL REFERENCES trading_cards(id) ON DELETE RESTRICT,
+  card_id TEXT NOT NULL
+    REFERENCES trading_cards(id) ON DELETE RESTRICT
+    CHECK (length(trim(card_id)) > 0),
   kind TEXT NOT NULL CHECK (length(trim(kind)) > 0),
   occurred_at TEXT NOT NULL CHECK (length(trim(occurred_at)) > 0),
   recorded_at TEXT NOT NULL CHECK (length(trim(recorded_at)) > 0),
   summary TEXT NOT NULL CHECK (length(trim(summary)) > 0),
-  payload_json TEXT
+  payload_json TEXT,
+  CHECK (payload_json IS NULL OR json_valid(payload_json))
 );
 
 CREATE TABLE audit_log (
@@ -167,12 +190,17 @@ CREATE TABLE audit_log (
   action TEXT NOT NULL CHECK (length(trim(action)) > 0),
   before_json TEXT,
   after_json TEXT,
-  occurred_at TEXT NOT NULL CHECK (length(trim(occurred_at)) > 0)
+  occurred_at TEXT NOT NULL CHECK (length(trim(occurred_at)) > 0),
+  CHECK (before_json IS NULL OR json_valid(before_json)),
+  CHECK (after_json IS NULL OR json_valid(after_json))
 );
 
 CREATE TABLE raw_evidence (
   id TEXT PRIMARY KEY CHECK (length(trim(id)) > 0),
-  sha256 TEXT NOT NULL CHECK (length(sha256) = 64),
+  sha256 TEXT NOT NULL CHECK (
+    length(sha256) = 64
+    AND sha256 NOT GLOB '*[^0-9a-fA-F]*'
+  ),
   media_type TEXT NOT NULL CHECK (length(trim(media_type)) > 0),
   original_name TEXT NOT NULL CHECK (length(trim(original_name)) > 0),
   relative_path TEXT NOT NULL CHECK (length(trim(relative_path)) > 0),
@@ -188,11 +216,18 @@ CREATE TABLE drafts (
     status IN ('PENDING', 'CONFIRMED', 'REJECTED')
   ),
   source_text TEXT NOT NULL CHECK (length(trim(source_text)) > 0),
-  payload_json TEXT NOT NULL CHECK (length(trim(payload_json)) > 0),
-  confidence_json TEXT NOT NULL CHECK (length(trim(confidence_json)) > 0),
+  payload_json TEXT NOT NULL CHECK (
+    length(trim(payload_json)) > 0
+    AND json_valid(payload_json)
+  ),
+  confidence_json TEXT NOT NULL CHECK (
+    length(trim(confidence_json)) > 0
+    AND json_valid(confidence_json)
+  ),
   evidence_id TEXT REFERENCES raw_evidence(id) ON DELETE RESTRICT,
   created_at TEXT NOT NULL CHECK (length(trim(created_at)) > 0),
   resolved_at TEXT,
+  CHECK (evidence_id IS NULL OR length(trim(evidence_id)) > 0),
   CHECK (resolved_at IS NULL OR length(trim(resolved_at)) > 0)
 );
 
@@ -221,7 +256,9 @@ CREATE TABLE fx_rates (
 
 CREATE TABLE market_prices (
   id TEXT PRIMARY KEY CHECK (length(trim(id)) > 0),
-  security_id TEXT NOT NULL REFERENCES securities(id) ON DELETE RESTRICT,
+  security_id TEXT NOT NULL
+    REFERENCES securities(id) ON DELETE RESTRICT
+    CHECK (length(trim(security_id)) > 0),
   price_date TEXT NOT NULL CHECK (length(trim(price_date)) > 0),
   price TEXT NOT NULL CHECK (
     trim(price) <> ''

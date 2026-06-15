@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/*": ["./src/infrastructure/db/migrations/*.sql"],
+  },
+};
 
 export default nextConfig;

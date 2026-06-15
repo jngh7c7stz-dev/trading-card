@@ -1,14 +1,5 @@
-import { openDatabase, type LocalDatabase } from "../src/infrastructure/db/client";
+import { fileURLToPath } from "node:url";
+import { runMigrationCli } from "../src/infrastructure/db/migrate-cli";
 
-let client: LocalDatabase | undefined;
-
-try {
-  client = openDatabase();
-  console.log(`Database: ${client.paths.database}`);
-  console.log(`Migrations: ${client.migrationVersions.join(", ")}`);
-} catch (error) {
-  console.error("Database migration failed.", error);
-  process.exitCode = 1;
-} finally {
-  client?.close();
-}
+const projectDirectory = fileURLToPath(new URL("..", import.meta.url));
+process.exitCode = runMigrationCli({ projectDirectory });
