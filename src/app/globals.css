@@ -14,7 +14,6 @@
 }
 
 html {
-  min-width: 320px;
   background: var(--background);
 }
 
@@ -56,7 +55,7 @@ body {
   text-transform: uppercase;
 }
 
-h1 {
+.journal-title {
   margin: 0;
   font-size: clamp(2.75rem, 10vw, 5.5rem);
   letter-spacing: -0.06em;
@@ -75,7 +74,7 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  margin-top: 2.5rem;
+  margin: 2.5rem 0 0;
   padding: 0.65rem 0.85rem;
   border: 1px solid rgba(114, 214, 160, 0.2);
   border-radius: 999px;
