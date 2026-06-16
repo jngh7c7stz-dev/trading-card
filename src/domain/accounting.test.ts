@@ -28,27 +28,15 @@ describe("calculatePosition", () => {
     ).toThrow(/cannot sell more shares than the current long position/i);
   });
 
-  it("rejects zero or negative quantity", () => {
+  it("rejects zero quantity as not positive", () => {
     expect(() =>
       calculatePosition([{ side: "BUY", quantity: "0", price: "10", fee: "0" }]),
     ).toThrow(/quantity must be positive/i);
-
-    expect(() =>
-      calculatePosition([
-        { side: "BUY", quantity: "-1", price: "10", fee: "0" },
-      ]),
-    ).toThrow(/quantity must be positive/i);
   });
 
-  it("rejects zero or negative price", () => {
+  it("rejects zero price as not positive", () => {
     expect(() =>
       calculatePosition([{ side: "BUY", quantity: "1", price: "0", fee: "0" }]),
-    ).toThrow(/price must be positive/i);
-
-    expect(() =>
-      calculatePosition([
-        { side: "BUY", quantity: "1", price: "-10", fee: "0" },
-      ]),
     ).toThrow(/price must be positive/i);
   });
 
@@ -57,7 +45,40 @@ describe("calculatePosition", () => {
       calculatePosition([
         { side: "BUY", quantity: "1", price: "10", fee: "-0.01" },
       ]),
-    ).toThrow(/fee must be nonnegative/i);
+    ).toThrow(/fee must be a plain decimal string/i);
+  });
+
+  it.each([
+    ["exponent notation", "1e2"],
+    ["hex notation", "0x10"],
+    ["leading plus", "+1"],
+    ["blank", ""],
+    ["whitespace", " 1 "],
+    ["malformed", "1.2.3"],
+    ["nan", "NaN"],
+    ["infinity", "Infinity"],
+    ["negative zero", "-0"],
+    ["leading zero", "01"],
+  ])("rejects non-plain decimal quantity: %s", (_label, quantity) => {
+    expect(() =>
+      calculatePosition([{ side: "BUY", quantity, price: "10", fee: "0" }]),
+    ).toThrow(/quantity must be a plain decimal string/i);
+  });
+
+  it("rejects non-plain decimal price and fee inputs", () => {
+    expect(() =>
+      calculatePosition([{ side: "BUY", quantity: "1", price: "1e2", fee: "0" }]),
+    ).toThrow(/price must be a plain decimal string/i);
+
+    expect(() =>
+      calculatePosition([
+        { side: "BUY", quantity: "1", price: "-10", fee: "0" },
+      ]),
+    ).toThrow(/price must be a plain decimal string/i);
+
+    expect(() =>
+      calculatePosition([{ side: "BUY", quantity: "1", price: "10", fee: "+1" }]),
+    ).toThrow(/fee must be a plain decimal string/i);
   });
 
   it("keeps average cost unchanged after a partial sale", () => {

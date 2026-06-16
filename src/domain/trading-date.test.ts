@@ -32,8 +32,38 @@ describe("exchangeTradeDate", () => {
     ).toThrow(/invalid utc iso date/i);
 
     expect(() =>
+      exchangeTradeDate("2026-02-29T00:00:00Z", "Asia/Shanghai"),
+    ).toThrow(/invalid utc iso date/i);
+
+    expect(() =>
+      exchangeTradeDate("2026-02-30T00:00:00Z", "Asia/Shanghai"),
+    ).toThrow(/invalid utc iso date/i);
+
+    expect(() =>
+      exchangeTradeDate("2026-04-31T00:00:00Z", "Asia/Shanghai"),
+    ).toThrow(/invalid utc iso date/i);
+
+    expect(() =>
+      exchangeTradeDate("2026-06-15T24:00:00Z", "Asia/Shanghai"),
+    ).toThrow(/invalid utc iso date/i);
+
+    expect(() =>
+      exchangeTradeDate("2026-06-15T23:60:00Z", "Asia/Shanghai"),
+    ).toThrow(/invalid utc iso date/i);
+
+    expect(() =>
+      exchangeTradeDate("2026-06-15T23:59:60Z", "Asia/Shanghai"),
+    ).toThrow(/invalid utc iso date/i);
+
+    expect(() =>
       exchangeTradeDate("2026-06-15T01:00:00Z", "Mars/Olympus_Mons"),
     ).toThrow(/invalid iana time zone/i);
+  });
+
+  it("accepts valid leap-year and millisecond UTC timestamps", () => {
+    expect(
+      exchangeTradeDate("2028-02-29T23:59:59.123Z", "Asia/Shanghai"),
+    ).toBe("2028-03-01");
   });
 });
 

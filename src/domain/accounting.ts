@@ -17,6 +17,11 @@ export type CalculatedPosition = {
   totalCostBasis: string;
 };
 
+// MVP stores calculated position outputs at 8 decimal places until
+// per-field reporting scales are introduced.
+const POSITION_DECIMAL_PLACES = 8;
+const PLAIN_DECIMAL_PATTERN = /^(?:0|[1-9]\d*)(?:\.\d+)?$/;
+
 export function calculatePosition(trades: PositionTrade[]): CalculatedPosition {
   let quantity = decimal(0);
   let totalCostBasis = decimal(0);
@@ -53,10 +58,13 @@ export function calculatePosition(trades: PositionTrade[]): CalculatedPosition {
   }
 
   return {
-    quantity: canonical(quantity),
-    averageCost: canonical(currentAverageCost(quantity, totalCostBasis)),
-    realizedPnl: canonical(realizedPnl),
-    totalCostBasis: canonical(totalCostBasis),
+    quantity: canonical(quantity, POSITION_DECIMAL_PLACES),
+    averageCost: canonical(
+      currentAverageCost(quantity, totalCostBasis),
+      POSITION_DECIMAL_PLACES,
+    ),
+    realizedPnl: canonical(realizedPnl, POSITION_DECIMAL_PLACES),
+    totalCostBasis: canonical(totalCostBasis, POSITION_DECIMAL_PLACES),
   };
 }
 
@@ -88,6 +96,10 @@ function nonnegativeDecimal(value: string, fieldName: string): Decimal {
 }
 
 function finiteDecimal(value: string, fieldName: string): Decimal {
+  if (!PLAIN_DECIMAL_PATTERN.test(value)) {
+    throw new Error(`${fieldName} must be a plain decimal string`);
+  }
+
   try {
     const parsed = decimal(value);
 

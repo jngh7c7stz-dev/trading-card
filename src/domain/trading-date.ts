@@ -1,4 +1,6 @@
 const BEIJING_TIME_ZONE = "Asia/Shanghai";
+const UTC_ISO_PATTERN =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?Z$/;
 
 export function exchangeTradeDate(
   utcIso: string,
@@ -39,13 +41,45 @@ type DateTimeParts = {
 };
 
 function parseUtcIso(utcIso: string): Date {
-  if (!utcIso.endsWith("Z")) {
+  const match = UTC_ISO_PATTERN.exec(utcIso);
+
+  if (!match) {
     throw new Error("invalid UTC ISO date");
   }
 
   const date = new Date(utcIso);
 
   if (Number.isNaN(date.getTime())) {
+    throw new Error("invalid UTC ISO date");
+  }
+
+  const [
+    ,
+    rawYear,
+    rawMonth,
+    rawDay,
+    rawHour,
+    rawMinute,
+    rawSecond,
+    rawFraction = "0",
+  ] = match;
+  const year = Number(rawYear);
+  const month = Number(rawMonth);
+  const day = Number(rawDay);
+  const hour = Number(rawHour);
+  const minute = Number(rawMinute);
+  const second = Number(rawSecond);
+  const millisecond = Number(rawFraction.padEnd(3, "0"));
+
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() + 1 !== month ||
+    date.getUTCDate() !== day ||
+    date.getUTCHours() !== hour ||
+    date.getUTCMinutes() !== minute ||
+    date.getUTCSeconds() !== second ||
+    date.getUTCMilliseconds() !== millisecond
+  ) {
     throw new Error("invalid UTC ISO date");
   }
 
