@@ -91,6 +91,121 @@ body {
   box-shadow: 0 0 0.75rem currentColor;
 }
 
+.page-shell {
+  width: min(100%, 72rem);
+  margin: 0 auto;
+  padding: clamp(1.25rem, 5vw, 4rem);
+}
+
+.top-nav,
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.top-nav a,
+.primary-link,
+.primary-button {
+  border: 1px solid rgba(114, 214, 160, 0.32);
+  border-radius: 999px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.top-nav a,
+.primary-link {
+  padding: 0.7rem 1rem;
+}
+
+.panel {
+  margin-bottom: 1.25rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid var(--surface-border);
+  border-radius: 1.25rem;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.025), transparent),
+    var(--surface);
+}
+
+.panel h1,
+.panel h2 {
+  margin: 0 0 1rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.85rem;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  font: inherit;
+  padding: 0.75rem 0.85rem;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.primary-button {
+  width: fit-content;
+  padding: 0.8rem 1.1rem;
+  cursor: pointer;
+}
+
+.form-hint {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.field-error,
+.form-error {
+  color: #ffb4a8;
+}
+
+.field-error {
+  font-size: 0.82rem;
+}
+
+.form-error,
+.form-success {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.form-success {
+  color: var(--accent);
+}
+
+.primary-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 @media (max-width: 480px) {
   .journal-card {
     border-radius: 1rem;
@@ -103,5 +218,9 @@ body {
 
   .status-dot {
     margin-top: 0.28rem;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
   }
 }
