@@ -13,7 +13,7 @@ import {
   type TradeType,
   tradeTypes,
 } from "@/domain/card";
-import { parseTradeDate } from "./trade-date";
+import { parseTradeDate, parseUtcTimestamp } from "./trade-date";
 
 export interface CreateCardInput {
   database: Database.Database;
@@ -141,6 +141,7 @@ function validateCreateInput(input: CreateCardInput) {
     throw new Error("currency must be a 3-letter ISO code");
   }
   parseTradeDate(openedTradeDate, "opened trade date");
+  parseUtcTimestamp(effectiveAt, "effective at");
 
   return {
     symbol,

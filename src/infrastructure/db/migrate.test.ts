@@ -331,6 +331,80 @@ describe("database migrations", () => {
     }
   });
 
+  it("enforces trading card status and closed date consistency", () => {
+    const testDatabase = createTestDatabase();
+
+    try {
+      const database = testDatabase.database;
+      database
+        .prepare(
+          `INSERT INTO securities (
+            id, symbol, name, market, exchange_timezone, currency, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          "security-1",
+          "TEST",
+          "Test Security",
+          "US",
+          "America/New_York",
+          "USD",
+          "2026-06-15T00:00:00.000Z",
+        );
+
+      expect(() =>
+        database
+          .prepare(
+            `INSERT INTO trading_cards (
+              id,
+              security_id,
+              trade_type,
+              status,
+              opened_trade_date,
+              closed_trade_date,
+              created_at,
+              updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .run(
+            "open-with-close",
+            "security-1",
+            "EVENT",
+            "OPEN",
+            "2026-06-15",
+            "2026-06-16",
+            "2026-06-15T00:00:00.000Z",
+            "2026-06-15T00:00:00.000Z",
+          ),
+      ).toThrow(/check constraint/i);
+      expect(() =>
+        database
+          .prepare(
+            `INSERT INTO trading_cards (
+              id,
+              security_id,
+              trade_type,
+              status,
+              opened_trade_date,
+              created_at,
+              updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .run(
+            "closed-without-close",
+            "security-1",
+            "EVENT",
+            "ARCHIVED",
+            "2026-06-15",
+            "2026-06-15T00:00:00.000Z",
+            "2026-06-15T00:00:00.000Z",
+          ),
+      ).toThrow(/check constraint/i);
+    } finally {
+      testDatabase.cleanup();
+    }
+  });
+
   it("is idempotent after the manifest has been applied", () => {
     const testDatabase = createTestDatabase();
 

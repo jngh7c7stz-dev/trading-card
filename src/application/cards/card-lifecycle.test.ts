@@ -379,6 +379,64 @@ describe("trading card lifecycle", () => {
     expect(rowCount(database, "trading_cards")).toBe(0);
   });
 
+  it("rejects invalid lifecycle timestamps before writing rows", () => {
+    testDatabase = createTestDatabase();
+    const { database } = testDatabase;
+    const lifecycle = createLifecycleHarness(database);
+
+    expect(() =>
+      lifecycle.create({
+        database,
+        symbol: "AAPL",
+        securityName: "Apple Inc.",
+        market: "US",
+        exchangeTimezone: "America/New_York",
+        currency: "USD",
+        tradeType: "FUNDAMENTAL",
+        openedTradeDate: "2026-06-12",
+        coreThesis: "Valid thesis.",
+        pricedIn: "Priced in.",
+        potentialSurprise: "Potential surprise.",
+        changeReason: "Initial thesis capture.",
+        effectiveAt: "2026-02-30T13:30:00.000Z",
+        previousCardId: null,
+      }),
+    ).toThrow(/effective at/i);
+    expect(rowCount(database, "trading_cards")).toBe(0);
+
+    const created = lifecycle.create({
+      database,
+      symbol: "AAPL",
+      securityName: "Apple Inc.",
+      market: "US",
+      exchangeTimezone: "America/New_York",
+      currency: "USD",
+      tradeType: "FUNDAMENTAL",
+      openedTradeDate: "2026-06-12",
+      coreThesis: "Valid thesis.",
+      pricedIn: "Priced in.",
+      potentialSurprise: "Potential surprise.",
+      changeReason: "Initial thesis capture.",
+      effectiveAt: "2026-06-12T13:30:00.000Z",
+      previousCardId: null,
+    });
+
+    expect(() =>
+      lifecycle.revise({
+        database,
+        cardId: created.card.id,
+        coreThesis: "Updated thesis.",
+        pricedIn: "Updated priced in.",
+        potentialSurprise: "Updated surprise.",
+        changeReason: "Needed revision.",
+        effectiveAt: "2026-08-01T13:30:00.000Z",
+        confirmedAt: "2026-08-01T20:00:00",
+      }),
+    ).toThrow(/confirmed at/i);
+    expect(rowCount(database, "logic_versions")).toBe(1);
+    expect(rowCount(database, "card_events")).toBe(1);
+  });
+
   it("rejects lifecycle operations for missing cards or invalid archive inputs", () => {
     testDatabase = createTestDatabase();
     const { database } = testDatabase;

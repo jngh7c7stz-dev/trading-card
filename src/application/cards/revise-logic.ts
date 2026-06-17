@@ -6,6 +6,7 @@ import type {
   EventRepository,
   LogicRepository,
 } from "@/application/ports";
+import { parseUtcTimestamp } from "./trade-date";
 
 export interface ReviseLogicInput {
   database: Database.Database;
@@ -82,6 +83,13 @@ export function reviseLogic(input: ReviseLogicInput) {
 }
 
 function validateReviseInput(input: ReviseLogicInput) {
+  const effectiveAt = requireText(input.effectiveAt, "effective at");
+  const confirmedAt = input.confirmedAt?.trim() || null;
+  parseUtcTimestamp(effectiveAt, "effective at");
+  if (confirmedAt) {
+    parseUtcTimestamp(confirmedAt, "confirmed at");
+  }
+
   return {
     cardId: requireText(input.cardId, "card id"),
     coreThesis: requireText(input.coreThesis, "core thesis"),
@@ -91,8 +99,8 @@ function validateReviseInput(input: ReviseLogicInput) {
       "potential surprise",
     ),
     changeReason: requireText(input.changeReason, "change reason"),
-    effectiveAt: requireText(input.effectiveAt, "effective at"),
-    confirmedAt: input.confirmedAt?.trim() || null,
+    effectiveAt,
+    confirmedAt,
   };
 }
 

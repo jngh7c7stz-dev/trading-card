@@ -37,13 +37,17 @@ CREATE TABLE trading_cards (
   ),
   status TEXT NOT NULL CHECK (status IN ('OPEN', 'ARCHIVED')),
   opened_trade_date TEXT NOT NULL CHECK (
-    length(trim(opened_trade_date)) > 0
+    opened_trade_date GLOB '????-??-??'
   ),
   closed_trade_date TEXT,
   previous_card_id TEXT REFERENCES trading_cards(id) ON DELETE RESTRICT,
   created_at TEXT NOT NULL CHECK (length(trim(created_at)) > 0),
   updated_at TEXT NOT NULL CHECK (length(trim(updated_at)) > 0),
-  CHECK (closed_trade_date IS NULL OR length(trim(closed_trade_date)) > 0),
+  CHECK (closed_trade_date IS NULL OR closed_trade_date GLOB '????-??-??'),
+  CHECK (
+    (status = 'OPEN' AND closed_trade_date IS NULL)
+    OR (status = 'ARCHIVED' AND closed_trade_date IS NOT NULL)
+  ),
   CHECK (
     previous_card_id IS NULL
     OR (
