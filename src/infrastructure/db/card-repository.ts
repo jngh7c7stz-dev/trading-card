@@ -63,6 +63,18 @@ export class SqliteSecurityRepository implements SecurityRepository {
     return row ? mapSecurity(row) : null;
   }
 
+  get(id: string): Security | null {
+    const row = this.database
+      .prepare<[string], SecurityRow>(
+        `SELECT id, symbol, name, market, exchange_timezone, currency, created_at
+         FROM securities
+         WHERE id = ?`,
+      )
+      .get(id);
+
+    return row ? mapSecurity(row) : null;
+  }
+
   create(input: NewSecurityRecord): Security {
     this.database
       .prepare(

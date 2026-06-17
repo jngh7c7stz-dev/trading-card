@@ -1,9 +1,15 @@
 import type {
   AuditEntry,
   CardEvent,
+  BrokerAccount,
+  Condition,
+  ConditionCategory,
+  ConditionStatus,
   LogicVersion,
   Market,
   Security,
+  Trade,
+  TradeSide,
   TradingCard,
   TradeType,
 } from "@/domain/card";
@@ -20,6 +26,7 @@ export interface NewSecurityRecord {
 
 export interface SecurityRepository {
   findByMarketAndSymbol(market: Market, symbol: string): Security | null;
+  get(id: string): Security | null;
   create(input: NewSecurityRecord): Security;
 }
 
@@ -87,3 +94,61 @@ export interface AuditRepository {
   listFor(entityType: string, entityId: string): AuditEntry[];
 }
 
+export interface NewConditionRecord {
+  id: string;
+  cardId: string;
+  logicVersionId: string;
+  category: ConditionCategory;
+  description: string;
+  status: ConditionStatus;
+  evidence: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConditionRepository {
+  create(input: NewConditionRecord): Condition;
+  get(id: string): Condition | null;
+  updateStatus(
+    id: string,
+    status: ConditionStatus,
+    evidence: string | null,
+    updatedAt: string,
+  ): Condition;
+  listForCard(cardId: string): Condition[];
+}
+
+export interface NewBrokerAccountRecord {
+  id: string;
+  name: string;
+  broker: string;
+  baseCurrency: string;
+  createdAt: string;
+}
+
+export interface AccountRepository {
+  get(id: string): BrokerAccount | null;
+  create(input: NewBrokerAccountRecord): BrokerAccount;
+}
+
+export interface NewTradeRecord {
+  id: string;
+  cardId: string;
+  accountId: string;
+  side: TradeSide;
+  quantity: string;
+  price: string;
+  fee: string;
+  currency: string;
+  tradeDate: string;
+  occurredAtUtc: string;
+  brokerTimestamp: string;
+  brokerTimezone: string;
+  createdAt: string;
+}
+
+export interface TradeRepository {
+  append(input: NewTradeRecord): Trade;
+  listForCard(cardId: string): Trade[];
+  listForCardAccount(cardId: string, accountId: string): Trade[];
+}
