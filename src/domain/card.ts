@@ -101,6 +101,17 @@ export interface BrokerAccount {
   createdAt: string;
 }
 
+export interface AccountSnapshot {
+  id: string;
+  accountId: string;
+  snapshotDate: string;
+  netLiquidation: string;
+  cash: string;
+  positionsValue: string;
+  currency: string;
+  createdAt: string;
+}
+
 export interface Trade {
   id: string;
   cardId: string;

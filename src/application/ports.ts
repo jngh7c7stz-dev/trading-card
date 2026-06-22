@@ -1,5 +1,6 @@
 import type {
   AuditEntry,
+  AccountSnapshot,
   CardEvent,
   BrokerAccount,
   Condition,
@@ -151,4 +152,24 @@ export interface TradeRepository {
   append(input: NewTradeRecord): Trade;
   listForCard(cardId: string): Trade[];
   listForCardAccount(cardId: string, accountId: string): Trade[];
+}
+
+export interface NewAccountSnapshotRecord {
+  id: string;
+  accountId: string;
+  snapshotDate: string;
+  netLiquidation: string;
+  cash: string;
+  positionsValue: string;
+  currency: string;
+  createdAt: string;
+}
+
+export interface SnapshotRepository {
+  getForAccountDate(
+    accountId: string,
+    snapshotDate: string,
+  ): AccountSnapshot | null;
+  upsert(input: NewAccountSnapshotRecord): AccountSnapshot;
+  listForAccount(accountId: string): AccountSnapshot[];
 }

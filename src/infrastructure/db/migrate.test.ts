@@ -405,6 +405,55 @@ describe("database migrations", () => {
     }
   });
 
+  it("rejects invalid account snapshot money at the database boundary", () => {
+    const testDatabase = createTestDatabase();
+
+    try {
+      const database = testDatabase.database;
+      database
+        .prepare(
+          `INSERT INTO broker_accounts (
+            id, name, broker, base_currency, created_at
+          ) VALUES (?, ?, ?, ?, ?)`,
+        )
+        .run(
+          "ibkr",
+          "IBKR",
+          "IBKR",
+          "USD",
+          "2026-06-01T00:00:00.000Z",
+        );
+
+      expect(() =>
+        database
+          .prepare(
+            `INSERT INTO account_snapshots (
+              id,
+              account_id,
+              snapshot_date,
+              net_liquidation,
+              cash,
+              positions_value,
+              currency,
+              created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .run(
+            "snapshot-1",
+            "ibkr",
+            "2026-06-01",
+            "not-money",
+            "bad-cash",
+            "100",
+            "USD",
+            "2026-06-01T00:00:00.000Z",
+          ),
+      ).toThrow(/check constraint/i);
+    } finally {
+      testDatabase.cleanup();
+    }
+  });
+
   it("is idempotent after the manifest has been applied", () => {
     const testDatabase = createTestDatabase();
 

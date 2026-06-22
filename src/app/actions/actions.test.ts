@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { openDatabase } from "@/infrastructure/db/client";
 import { createCardAction } from "./cards";
 import { createConditionAction } from "./conditions";
+import { recordSnapshotAction } from "./snapshots";
 import { recordTradeAction } from "./trades";
 
 const previousDataDir = process.env.TRADING_CARD_DATA_DIR;
@@ -188,6 +189,30 @@ describe("manual entry actions", () => {
       ],
     });
     expect(tableCount("trades")).toBe(0);
+  });
+
+  it("records account snapshots through the snapshot use case", async () => {
+    useTempDataDir();
+
+    const result = await recordSnapshotAction(
+      formData({
+        accountId: "ibkr",
+        accountName: "IBKR 主账户",
+        broker: "IBKR",
+        accountBaseCurrency: "USD",
+        snapshotDate: "2026-06-01",
+        netLiquidation: "100000",
+        cash: "25000",
+        positionsValue: "75000",
+        currency: "USD",
+      }),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      snapshotId: expect.any(String),
+    });
+    expect(tableCount("account_snapshots")).toBe(1);
   });
 });
 

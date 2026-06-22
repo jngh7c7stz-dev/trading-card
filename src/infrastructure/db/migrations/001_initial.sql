@@ -157,8 +157,25 @@ CREATE TABLE account_snapshots (
     REFERENCES broker_accounts(id) ON DELETE RESTRICT
     CHECK (length(trim(account_id)) > 0),
   snapshot_date TEXT NOT NULL CHECK (length(trim(snapshot_date)) > 0),
-  net_liquidation TEXT NOT NULL CHECK (length(trim(net_liquidation)) > 0),
-  cash TEXT NOT NULL CHECK (length(trim(cash)) > 0),
+  net_liquidation TEXT NOT NULL CHECK (
+    trim(net_liquidation) <> ''
+    AND net_liquidation NOT GLOB '*[^0-9.]*'
+    AND net_liquidation GLOB '*[0-9]*'
+    AND length(net_liquidation)
+      - length(replace(net_liquidation, '.', '')) <= 1
+    AND CAST(net_liquidation AS REAL) > 0
+  ),
+  cash TEXT NOT NULL CHECK (
+    trim(cash) <> ''
+    AND cash NOT GLOB '*[^0-9.-]*'
+    AND cash GLOB '*[0-9]*'
+    AND length(cash) - length(replace(cash, '.', '')) <= 1
+    AND length(cash) - length(replace(cash, '-', '')) <= 1
+    AND (
+      cash NOT GLOB '*-*'
+      OR substr(cash, 1, 1) = '-'
+    )
+  ),
   positions_value TEXT NOT NULL CHECK (
     trim(positions_value) <> ''
     AND positions_value NOT GLOB '*[^0-9.]*'

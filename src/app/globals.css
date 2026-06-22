@@ -284,6 +284,36 @@ body {
   gap: 1rem;
 }
 
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.metric-card {
+  border: 1px solid var(--surface-border);
+  border-radius: 1rem;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.metric-value {
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  margin: 0.5rem 0;
+}
+
+.dashboard-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.net-worth-chart {
+  width: 100%;
+  max-width: 42rem;
+  color: var(--accent);
+  margin-top: 1rem;
+}
+
 @media (max-width: 480px) {
   .journal-card {
     border-radius: 1rem;

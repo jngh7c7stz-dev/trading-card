@@ -13,6 +13,7 @@ import {
   SqliteAccountRepository,
   SqliteTradeRepository,
 } from "@/infrastructure/db/trade-repository";
+import { SqliteSnapshotRepository } from "@/infrastructure/db/snapshot-repository";
 
 export function withActionDatabase<T>(
   run: (
@@ -39,6 +40,7 @@ function createActionRepositories(
     conditions: new SqliteConditionRepository(database),
     accounts: new SqliteAccountRepository(database),
     trades: new SqliteTradeRepository(database),
+    snapshots: new SqliteSnapshotRepository(database),
     events: new SqliteEventRepository(database),
     audit: new SqliteAuditRepository(database),
   };
