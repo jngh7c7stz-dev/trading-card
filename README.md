@@ -53,3 +53,10 @@ Before the first E2E run on a new machine:
 ```bash
 npx playwright install chromium
 ```
+
+On a machine where Playwright browser download is unavailable but a Chromium
+browser is already installed, set:
+
+```bash
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="/path/to/chrome-or-edge" npm run test:e2e
+```

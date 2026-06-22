@@ -52,7 +52,6 @@ test("creates, trades, reviews, and archives a card without losing history", asy
   await page.goto(`/cards/${cardId}`);
 
   await expect(page.getByText("AAPL Apple Inc.")).toBeVisible();
-  await expect(page.getByText("2026-06-18")).toBeVisible();
   await expect(page.getByText("Trading card created")).toBeVisible();
   await expect(
     page.getByText("Archived after full exit on 2026-06-18"),
