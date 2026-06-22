@@ -206,6 +206,84 @@ body {
   opacity: 0.65;
 }
 
+.card-header {
+  display: grid;
+  gap: 1rem;
+}
+
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.link-row a,
+.list-card a {
+  color: var(--accent);
+}
+
+.definition-grid,
+.mini-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 0;
+}
+
+.definition-grid dt,
+.mini-stats dt {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.definition-grid dd,
+.mini-stats dd {
+  margin: 0.25rem 0 0;
+}
+
+.timeline-list,
+.plain-list {
+  padding-left: 1.25rem;
+}
+
+.timeline-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.timeline-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.muted,
+.empty-state {
+  color: var(--muted);
+}
+
+.card-list {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.list-card {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.condition-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
 @media (max-width: 480px) {
   .journal-card {
     border-radius: 1rem;

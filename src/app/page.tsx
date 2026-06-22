@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function HomePage() {
   return (
     <main className="journal-shell page-shell">
@@ -14,9 +16,9 @@ export default function HomePage() {
           <span>仅在这台设备上运行</span>
         </p>
         <div className="action-row">
-          <a className="primary-link" href="/cards/new">
+          <Link className="primary-link" href="/cards/new">
             创建交易卡片
-          </a>
+          </Link>
         </div>
       </section>
     </main>
